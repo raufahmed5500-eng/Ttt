@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Clone Ultimate</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: #0b141a;
+            color: #e9edef;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* --- LOGIN SCREEN STYLING --- */
+        .login-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #0b141a;
+            z-index: 150;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 24px;
+        }
+        .login-title { color: #00a884; font-size: 22px; font-weight: bold; margin-top: 40px; margin-bottom: 30px; text-align: center; }
+        .login-desc { font-size: 14px; color: #8696a0; text-align: center; line-height: 1.5; margin-bottom: 35px; padding: 0 10px; }
+        .country-selector { width: 100%; max-width: 280px; border-bottom: 1px solid #00a884; padding: 10px 5px; display: flex; justify-content: space-between; align-items: center; font-size: 16px; margin-bottom: 25px; color: #e9edef; }
+        .phone-input-container { display: flex; width: 100%; max-width: 280px; gap: 15px; margin-bottom: 50px; }
+        .cc-box { width: 60px; border-bottom: 1px solid #00a884; padding: 10px 0; text-align: center; font-size: 16px; color: #8696a0; }
+        .number-box { flex: 1; background: none; border: none; border-bottom: 1px solid #00a884; padding: 10px 5px; font-size: 16px; color: #e9edef; outline: none; }
+        .login-btn { background-color: #00a884; color: #0b141a; padding: 12px 35px; border-radius: 20px; font-size: 14px; font-weight: bold; border: none; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.3); margin-top: auto; margin-bottom: 40px; }
+
+        /* --- LAPTOP DESKTOP QR & CODE INTERFACE --- */
+        .desktop-qr-container {
+            display: none; background-color: white; padding: 20px;
+            border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            margin: 20px auto; width: 220px; height: 220px;
+            justify-content: center; align-items: center;
+        }
+        .desktop-manual-link-text {
+            display: none; color: #00a884; font-size: 16px; font-weight: bold;
+            cursor: pointer; margin-top: 15px; text-decoration: none;
+        }
+        .desktop-generated-code-box {
+            display: none; font-size: 32px; color: #e9edef; font-weight: bold;
+            letter-spacing: 6px; border: 2px dashed #00a884; padding: 15px 30px;
+            border-radius: 8px; margin: 30px auto; background-color: #1f2c34;
+            font-family: monospace;
+        }
+
+        /* --- MAIN APP HUB SYSTEM --- */
+        #mainAppHub { display: none; flex-direction: column; height: 100vh; width: 100%; }
+        .top-header { display: flex; justify-content: space-between; align-items: center; padding: 20px 16px 10px 16px; position: relative; }
+        .logo { font-size: 22px; font-weight: bold; color: #e9edef; }
+        .header-icons { display: flex; gap: 20px; font-size: 20px; align-items: center; }
+        .menu-btn { cursor: pointer; padding: 4px 8px; }
+
+        /* Dropdown Menu */
+        .dropdown-menu { position: absolute; top: 55px; right: 12px; background-color: #1f2c34; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); width: 190px; z-index: 100; display: none; padding: 8px 0; }
+        .dropdown-item { padding: 12px 20px; font-size: 15px; color: #e9edef; cursor: pointer; }
+        .dropdown-item:active { background-color: #101d25; }
+
+        /* Search Layout */
+        .search-container { padding: 10px 16px; }
+        .search-bar { background-color: #202c33; border-radius: 20px; display: flex; align-items: center; padding: 10px 16px; gap: 12px; }
+        .search-bar input { background: none; border: none; color: #e9edef; font-size: 15px; width: 100%; outline: none; }
+
+        /* Panels Dynamic Switcher */
+        .screen-panel { flex: 1; overflow-y: auto; display: none; padding: 15px 0; }
+        .screen-panel.active-panel { display: block; }
+
+        /* CHATS LIST VIEW */
+        .start-chatting-title { text-align: center; font-size: 20px; margin-top: 40px; }
+        .start-chatting-desc { text-align: center; font-size: 13px; color: #8696a0; margin: 8px 30px 20px 30px; line-height: 1.4; }
+        .contacts-scroll { display: flex; gap: 15px; padding: 10px 20px; overflow-x: auto; }
+        .contact-card { display: flex; flex-direction: column; align-items: center; min-width: 75px; text-align: center; }
+        .avatar { width: 65px; height: 65px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; margin-bottom: 8px; border: 1px solid #374248; }
+        .contact-name { font-size: 12px; color: #8696a0; width: 75px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        /* Bottom Nav System */
+        .bottom-nav { background-color: #0b141a; border-top: 1px solid #222d34; display: flex; justify-content: space-around; padding: 8px 0; z-index: 10; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #8696a0; font-size: 12px; cursor: pointer; flex: 1; }
+        .nav-item .icon-wrapper { padding: 4px 16px; border-radius: 16px; font-size: 18px; }
+        .nav-item.active { color: #e9edef; font-weight: bold; }
+        .nav-item.active .icon-wrapper { background-color: #103629; color: #d1f4cc; }
+
+        /* Inner Screens Framework */
+        .screen-header { display: flex; align-items: center; padding: 20px 16px; gap: 25px; background-color: #0b141a; }
+        .back-btn { font-size: 24px; cursor: pointer; padding: 4px 8px; color: #e9edef; }
+        .screen-title { font-size: 20px; font-weight: 500; }
+
+        /* LINKED DEVICES SCREEN */
+        .linked-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: #0b141a; z-index: 50; display: none; flex-direction: column; }
+        .linked-content { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 30px 24px; text-align: center; }
+        .graphic-container { display: flex; align-items: flex-end; justify-content: center; gap: 15px; margin-bottom: 30px; }
+        .mock-phone { width: 50px; height: 90px; border: 3px solid #e9edef; border-radius: 10px; }
+        .mock-laptop { width: 100px; height: 65px; border: 3px solid #00a884; border-radius: 6px; background-color: #1f2c34; position: relative; }
+        .mock-laptop::after { content: ''; position: absolute; bottom: -8px; left: -15px; width: 130px; height: 6px; background-color: #00a884; border-radius: 3px; }
+        
+        .device-status-heading { width: 100%; text-align: left; font-size: 13px; color: #8696a0; font-weight: bold; margin-bottom: 12px; display: none; }
+        .linked-device-item { width: 100%; background-color: #0b141a; padding: 12px 4px; display: none; align-items: center; gap: 16px; text-align: left; border-top: 1px solid #202c33; }
+        .device-info-text h4 { font-size: 16px; font-weight: 500; color: #e9edef; }
+        .device-info-text p { font-size: 13px; color: #8696a0; margin-top: 2px; }
+        .link-device-btn { background-color: #00a884; color: #0b141a; width: 100%; padding: 14px; border-radius: 25px; font-size: 15px; font-weight: bold; border: none; cursor: pointer; margin-top: auto; margin-bottom: 10px; }
+
+        /* --- LOGGING IN POPUP OVERLAY --- */
+        .login-popup-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.4); z-index: 200;
+            display: none; align-items: center; justify-content: center;
+        }
+        .login-popup-box {
+            background-color: #222e35; width: 85%; max-width: 320px;
+            padding: 24px; border-radius: 4px; display: flex; align-items: center; gap: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+        .spinner {
+            width: 28px; height: 28px; border: 3px solid transparent;
+            border-top-color: #00a884; border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .popup-text { font-size: 16px; color: #e9edef; }
+
+        /* SCAN QR CODE VIEW SCREEN */
+        .scan-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: #000000; z-index: 60; display: none; flex-direction: column; }
+        .scan-content { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 10px 24px; justify-content: space-between; }
+        .scan-desc { font-size: 15px; color: #e9edef; text-align: center; line-height: 1.5; margin-top: 10px; }
+        .scanner-box { width: 270px; height: 270px; border-radius: 24px; position: relative; box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.6); overflow: hidden; border: 2px solid #00a884; }
+        #cameraFeed { width: 100%; height: 100%; object-fit: cover; position: absolute; top:0; left:0; }
+        .scanner-laser { position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(to right, transparent, #00a884, transparent); animation: scanMove 2s linear infinite; }
+        @keyframes scanMove { 0% { top: 0%; } 50% { top: 100%; } 100% { top: 0%; } }
+        .link-phone-text { color: #00a884; font-size: 16px; font-weight: bold; cursor: pointer; margin-bottom: 35px; z-index: 10; text-shadow: 0 2px 5px rgba(0,0,0,0.9); }
+
+        /* ENTER CODE VIEW SCREEN */
+        .code-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: #0b141a; z-index: 70; display: none; flex-direction: column; }
+        .code-content { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 10px 24px; }
+        .code-instructions { font-size: 14px; color: #8696a0; line-height: 1.5; margin-top: 10px; margin-bottom: 40px; }
+        .code-input-container { display: flex; align-items: center; gap: 6px; margin-bottom: auto; }
+        .code-box { width: 35px; height: 50px; background-color: #1f2c34; border: 2px solid transparent; border-radius: 8px; text-align: center; font-size: 22px; color: #e9edef; font-weight: bold; outline: none; text-transform: uppercase; }
+        .code-box:focus { border-color: #00a884; }
+        .hyphen { font-size: 28px; color: #8696a0; margin: 0 4px; }
+    </style>
+</head>
+<body>
+
+    <div class="login-screen" id="appLoginWindow">
+        <div class="login-title" id="loginMainTitle">Enter your phone number</div>
+        <div class="login-desc" id="loginMainDesc">WhatsApp will need to verify your phone number. Carrier charges may apply.</div>
+        
+        <div class="desktop-qr-container" id="laptopQrBox"></div>
+        
+        <div class="desktop-generated-code-box" id="laptopManualCodeDisplay">HQ82-K9W1</div>
+
+        <div class="desktop-manual-link-text" id="laptopManualLinkBtn" onclick="switchToManualCodeFlow()">Link with phone number instead</div>
+
+        <div id="phoneInputsGroup" style="width:100%; display:flex; flex-direction:column; align-items:center;">
+            <div class="country-selector"><span>Pakistan</span><span style="color: #00a884; font-size: 12px;">▼</span></div>
+            <div class="phone-input-container">
+                <div class="cc-box">+ 92</div>
+                <input type="tel" class="number-box" id="userDummyPhoneInput" placeholder="300 1234567" maxlength="11">
+            </div>
+        </div>
+        <button class="login-btn" id="loginActionBtn" onclick="validateAndRouteLogin()">Next</button>
+    </div>
+
+
+    <div id="mainAppHub">
+        <div class="top-header">
+            <div class="logo">WhatsApp</div>
+            <div class="header-icons">
+                <span style="cursor:pointer;" onclick="openScanQR()">📷</span>
+                <span class="menu-btn" onclick="toggleMenu(event)">⋮</span>
+            </div>
+            <div class="dropdown-menu" id="whatsappMenu">
+                <div class="dropdown-item" onclick="openLinkedDevices()">Linked devices</div>
+            </div>
+        </div>
+
+        <div class="search-container">
+            <div class="search-bar"><span>🔍</span><input type="text" placeholder="Ask Meta AI or Search"></div>
+        </div>
+
+        <div class="screen-panel active-panel" id="chatsTabPanel">
+            <div class="start-chatting-title">Start chatting</div>
+            <div class="start-chatting-desc">Your chat list is active and synced.</div>
+            <div class="contacts-scroll">
+                <div class="contact-card"><div class="avatar" style="background-color: #311b22; color: #e57373;">A</div><div class="contact-name">Asif</div></div>
+                <div class="contact-card"><div class="avatar" style="background-color: #1a237e; color: #9fa8da;">A</div><div class="contact-name">Abrar Husain</div></div>
+            </div>
+        </div>
+
+        <div class="bottom-nav">
+            <div class="nav-item active"><div class="icon-wrapper">💬</div><div>Chats</div></div>
+        </div>
+    </div>
+
+
+    <div class="linked-screen" id="linkedDevicesScreen">
+        <div class="screen-header"><span class="back-btn" onclick="closeLinkedDevices()">←</span><div class="screen-title">Linked devices</div></div>
+        <div class="linked-content">
+            <div class="graphic-container"><div class="mock-phone"></div><div class="mock-laptop"></div></div>
+            
+            <div id="initialDescriptionPanel">
+                <div style="font-size: 20px; font-weight: normal; margin-bottom: 8px;">Use WhatsApp on other devices</div>
+                <div style="font-size: 13px; color: #8696a0; line-height: 1.5; margin-bottom: 25px;">You can link other devices to this account.</div>
+            </div>
+
+            <div class="device-status-heading" id="deviceStatusTitle">DEVICE STATUS</div>
+            <div class="linked-device-item" id="connectedDeviceRow">
+                <div style="font-size: 24px; color: #53bdeb; padding-left: 5px;">🌐</div>
+                <div class="device-info-text">
+                    <h4>Microsoft Edge (Windows)</h4>
+                    <p>Last active today</p>
+                </div>
+            </div>
+
+            <button class="link-device-btn" onclick="openScanQR()">Link a device</button>
+        </div>
+    </div>
+
+
+    <div class="login-popup-overlay" id="loggingInPopup">
+        <div class="login-popup-box">
+            <div class="spinner"></div>
+            <div class="popup-text">Logging in...</div>
+        </div>
+    </div>
+
+
+    <div class="scan-screen" id="scanQRScreen">
+        <div class="screen-header"><span class="back-btn" onclick="closeScanQR()">←</span><div class="screen-title">Scan QR code</div></div>
+        <div class="scan-content">
+            <div class="scan-desc">Point your phone to the laptop screen to scan the QR code.</div>
+            <div class="scanner-box" onclick="simulateQRScanTrigger()">
+                <video id="cameraFeed" autoplay playsinline></video>
+                <div class="scanner-laser"></div>
+            </div>
+            <div class="link-phone-text" onclick="openCodeScreen()">Link with phone number instead</div>
+        </div>
+    </div>
+
+
+    <div class="code-screen" id="enterCodeScreen">
+        <div class="screen-header"><span class="back-btn" onclick="closeCodeScreen()">←</span><div class="screen-title">Enter code</div></div>
+        <div class="code-content">
+            <div class="code-instructions">Enter the 8-character code displayed on your computer screen.</div>
+            <div class="code-input-container">
+                <input type="text" class="code-box" id="b1" maxlength="1" oninput="moveNext(this, 'b2')">
+                <input type="text" class="code-box" id="b2" maxlength="1" oninput="moveNext(this, 'b3')">
+                <input type="text" class="code-box" id="b3" maxlength="1" oninput="moveNext(this, 'b4')">
+                <input type="text" class="code-box" id="b4" maxlength="1" oninput="moveNext(this, 'b5')">
+                <span class="hyphen">-</span>
+                <input type="text" class="code-box" id="b5" maxlength="1" oninput="moveNext(this, 'b6')">
+                <input type="text" class="code-box" id="b6" maxlength="1" oninput="moveNext(this, 'b7')">
+                <input type="text" class="code-box" id="b7" maxlength="1" oninput="moveNext(this, 'b8')">
+                <input type="text" class="code-box" id="b8" maxlength="1" oninput="manualCodeVerifyProcess(this)">
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        let localStream = null;
+        let isLaptopMode = false;
+        
+        // Static Hardcoded matching token code for easy manual link simulation
+        const MATCHING_KEY = "HQ82K9W1"; 
+
+        const loginWindow = document.getElementById('appLoginWindow');
+        const mainAppHub = document.getElementById('mainAppHub');
+        const linkedScreen = document.getElementById('linkedDevicesScreen');
+        const scanScreen = document.getElementById('scanQRScreen');
+        const codeScreen = document.getElementById('enterCodeScreen');
+        const loggingInPopup = document.getElementById('loggingInPopup');
+        const videoElement = document.getElementById('cameraFeed');
+        const menu = document.getElementById('whatsappMenu');
+
+        // DETECTION DETECTOR FOR SCREEN CONFIGS
+        window.addEventListener('load', () => {
+            if (window.innerWidth > 768) {
+                isLaptopMode = true;
+                document.getElementById('loginMainTitle').innerText = "Log in to WhatsApp Web";
+                document.getElementById('loginMainDesc').innerText = "Scan the QR code with your phone, or link manually using your phone number.";
+                document.getElementById('phoneInputsGroup').style.display = 'none';
+                document.getElementById('loginActionBtn').style.display = 'none';
+                
+                // Show default QR
+                const qrBox = document.getElementById('laptopQrBox');
+                qrBox.style.display = 'flex';
+                new QRCode(qrBox, { text: "whatsapp_sync_token", width: 180, height: 180 });
+
+                // Show link option button on laptop screen
+                document.getElementById('laptopManualLinkBtn').style.display = 'block';
+            }
+
+            if(localStorage.getItem('wa_sync_status') === 'connected') {
+                forceDashboardDirect();
+            }
+        });
+
+        // LAPTOP FLOW: Switch from QR to Manual Key Text
+        function switchToManualCodeFlow() {
+            document.getElementById('laptopQrBox').style.display = 'none';
+            document.getElementById('laptopManualLinkBtn').style.display = 'none';
+            document.getElementById('loginMainTitle').innerText = "Enter phone number code";
+            document.getElementById('loginMainDesc').innerText = "Open WhatsApp on your mobile, go to Linked Devices > Link a Device > Link with phone number instead, and enter this code:";
+            
+            // Display static matching key
+            document.getElementById('laptopManualCodeDisplay').style.display = 'block';
+        }
+
+        // BACKEND STORAGE LISTENER
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'wa_sync_status' && e.newValue === 'connected') {
+                forceDashboardDirect();
+            }
+        });
+
+        function forceDashboardDirect() {
+            loginWindow.style.display = 'none';
+            codeScreen.style.display = 'none';
+            scanScreen.style.display = 'none';
+            linkedScreen.style.display = 'none';
+            mainAppHub.style.display = 'flex';
+        }
+
+        function validateAndRouteLogin() {
+            loginWindow.style.display = 'none';
+            mainAppHub.style.display = 'flex';
+        }
+
+        // MOBILE SIDE: VERIFY MANUAL 8-CHARACTER CODE INPUT
+        function manualCodeVerifyProcess(current) {
+            if (current.value.length >= 1) {
+                // Collect all typed letters
+                let enteredCode = 
+                    document.getElementById('b1').value + document.getElementById('b2').value +
+                    document.getElementById('b3').value + document.getElementById('b4').value +
+                    document.getElementById('b5').value + document.getElementById('b6').value +
+                    document.getElementById('b7').value + document.getElementById('b8').value;
+
+                enteredCode = enteredCode.toUpperCase();
+
+                current.blur();
+                loggingInPopup.style.display = 'flex';
+
+                setTimeout(() => {
+                    loggingInPopup.style.display = 'none';
+                    
+                    if(enteredCode === MATCHING_KEY) {
+                        localStorage.setItem('wa_sync_status', 'connected');
+                        forceDashboardDirect();
+                    } else {
+                        alert("Wrong pairing code entered. Please check your laptop screen code again.");
+                        // Clear input boxes
+                        for(let i=1; i<=8; i++) { document.getElementById('b'+i).value = ""; }
+                        document.getElementById('b1').focus();
+                    }
+                }, 2000);
+            }
+        }
+
+        // QR SCAN SIMULATION
+        function simulateQRScanTrigger() {
+            stopCamera();
+            scanScreen.style.display = 'none';
+            loggingInPopup.style.display = 'flex';
+            setTimeout(() => {
+                loggingInPopup.style.display = 'none';
+                localStorage.setItem('wa_sync_status', 'connected');
+                forceDashboardDirect();
+            }, 2500);
+        }
+
+        async function startCamera() {
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+                videoElement.srcObject = localStream;
+                setTimeout(() => { if(scanScreen.style.display === 'flex') { simulateQRScanTrigger(); } }, 3500);
+            } catch (err) { console.warn("Camera fallback applied."); }
+        }
+
+        function stopCamera() { if (localStream) { localStream.getTracks().forEach(track => track.stop()); localStream = null; } }
+        function openScanQR() { scanScreen.style.display = 'flex'; startCamera(); }
+        function closeScanQR() { scanScreen.style.display = 'none'; stopCamera(); }
+        function openCodeScreen() { codeScreen.style.display = 'flex'; }
+        function closeCodeScreen() { codeScreen.style.display = 'none'; }
+        function toggleMenu(event) { event.stopPropagation(); menu.style.display = (menu.style.display === 'block') ? 'none' : 'block'; }
+        function openLinkedDevices() { menu.style.display='none'; linkedScreen.style.display = 'flex'; mainAppHub.style.display = 'none'; }
+        function closeLinkedDevices() { linkedScreen.style.display = 'none'; mainAppHub.style.display = 'flex'; }
+        
+        function moveNext(current, nextInputId) {
+            if (current.value.length >= 1 && nextInputId !== '') { document.getElementById(nextInputId).focus(); }
+        }
+    </script>
+</body>
+</html>
